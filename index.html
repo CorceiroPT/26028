@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>26028 · Potência dos ramais E-Redes</title>
+<style>
+:root{
+  --ink:#14213d; --muted:#5b6780; --line:#dde3ee; --bg:#f4f6fa; --card:#fff;
+  --r1:#2563eb; --r2:#e07a1f; --r3:#14a37f; --ok:#14a37f; --warn:#d99a00; --bad:#d64545;
+  --accent:#0f3d7a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--accent);color:#fff;padding:18px 28px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.2px}
+header h1 small{display:block;font-size:13px;font-weight:400;opacity:.8;margin-top:2px}
+.modes{display:flex;background:rgba(255,255,255,.12);border-radius:10px;padding:4px}
+.modes button{border:0;background:transparent;color:#fff;padding:8px 14px;border-radius:7px;font:inherit;font-size:14px;cursor:pointer}
+.modes button.on{background:#fff;color:var(--accent);font-weight:600}
+main{max-width:1320px;margin:0 auto;padding:22px}
+.banner{border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.banner.oficial{background:#e8f0fe;border:1px solid #c6d8fb}
+.banner.ensaio{background:#fff4e5;border:1px solid #f5d3a3}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+.card h2{margin:0 0 12px;font-size:16px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 12px;border-radius:8px;font:inherit;font-size:13.5px;cursor:pointer}
+.btn:hover{border-color:#a9b6cc}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#report svg{width:100%;height:auto;display:block;border-radius:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:18px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:center}
+th{color:var(--muted);font-weight:600;font-size:12.5px}
+td:first-child,th:first-child{text-align:left}
+input[type=number],input[type=text],select{font:inherit;font-size:13.5px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;width:64px;text-align:center;background:#fff}
+input[type=text]{width:100%;text-align:left}
+input:disabled,select:disabled{background:#f3f5f9;color:#3a4458;border-color:transparent}
+.row-x{border:0;background:none;color:var(--bad);cursor:pointer;font-size:16px}
+.params{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px;font-size:13.5px}
+.params label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cmp td.ok{color:var(--ok);font-weight:600}.cmp td.bad{color:var(--bad);font-weight:600}
+.cmp tr.sel{background:#eef4ff}
+.ref{font-size:13px;color:var(--muted);line-height:1.55}
+.ref b{color:var(--ink)}
+.q803 td.hit{background:#e8f0fe;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}.tile{background:#f4f6fa;border-radius:10px;padding:12px;text-align:center}.tile b{display:block;font-size:22px;color:var(--accent)}.tile span{font-size:12.5px;color:var(--muted)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#14213d;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 30px}
+</style>
+</head>
+<body>
+<header>
+  <h1>26028 · Potência dos ramais E-Redes<small>Edifício de habitação · caracterização de potência em estudo prévio</small></h1>
+  <div class="modes">
+    <button id="mOficial" class="on">Em aprovação</button>
+    <button id="mEnsaio">Ensaio (editável)</button>
+  </div>
+</header>
+<main>
+  <div id="banner" class="banner"></div>
+
+  <div class="card">
+    <div class="toolbar">
+      <button class="btn primary" id="bPng">Exportar imagem (PNG)</button>
+      <label class="btn">Cenário de ramais:
+        <select id="cenario" style="width:auto">
+          <option value="auto">Automático (mínimo de ramais)</option>
+          <option value="1">1 ramal (edifício)</option>
+          <option value="2">2 ramais (por torre)</option>
+          <option value="3">3 ramais (torres + serviços comuns)</option>
+        </select></label>
+      <label class="btn" id="lScTorre">Serviços comuns na:
+        <select id="scNaTorre" style="width:auto">
+          <option value="auto">torre com menos potência</option>
+          <option value="T1">Torre 1</option>
+          <option value="T2">Torre 2</option>
+        </select></label>
+    </div>
+    <div id="report"></div>
+  </div>
+
+  <div class="card">
+    <h2>Comparação de cenários</h2>
+    <table class="cmp" id="cmp"></table>
+  </div>
+
+  <div class="card">
+    <h2>Dados de entrada</h2>
+    <div class="toolbar" id="ensaioTools">
+      <button class="btn" id="bLink">Copiar link deste ensaio</button>
+      <button class="btn" id="bJson">Descarregar dados (JSON)</button>
+      <label class="btn">Carregar dados (JSON)<input type="file" id="fJson" accept=".json" hidden></label>
+      <button class="btn" id="bReset">Repor a versão em aprovação</button>
+    </div>
+    <div class="params" id="params"></div>
+  </div>
+
+  <div class="grid" id="torres"></div>
+
+  <div class="card">
+    <h2>Pisos enterrados e piso 0 (estacionamento)</h2>
+    <table id="emb"></table>
+  </div>
+
+  <details class="card" id="avancado">
+    <summary style="cursor:pointer;font-weight:600;font-size:16px">Indicadores avançados · áreas das frações e potência por m²</summary>
+    <div id="avConteudo" style="margin-top:14px"></div>
+  </details>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Fundamentação</h2>
+      <div class="ref">
+        <p><b>Potência das frações</b>: T0/T1 = 6,90 kVA e T2/T3 = 10,35 kVA (premissa do projeto, acima dos mínimos das RTIEBT, secção 803.2.4.3.1 a)).</p>
+        <p><b>Simultaneidade da habitação</b>: RTIEBT, secção 803.2.4.3.2 a), quadro 803A, em função do número de instalações a jusante do ponto em causa. No corte geral do quadro de colunas conta o total de instalações que esse quadro alimenta (nota da mesma secção). As arrecadações integradas nas frações não contam como instalações.</p>
+        <p><b>Serviços comuns</b>: fator de simultaneidade 1 (RTIEBT, secção 803.2.4.3.2 b)).</p>
+        <p><b>Carregamento de veículos elétricos</b>: Guia Técnico das Instalações Elétricas para Alimentação de VE, Ed. 3 (CTE 64, 2023), secção 3: 3 680 VA por ponto de conexão; número mínimo de lugares em habitação multifamiliar N = 0,8 + 0,2 × n, arredondado para cima; fator de simultaneidade 1,00 (secções 3 e 3.1.3).</p>
+        <p><b>Limite por ramal</b>: potência do transformador com reserva de projeto pedida pela E-Redes (por omissão 630 kVA − 20 % = 504 kVA).</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Quadro 803A (RTIEBT)</h2>
+      <table class="q803" id="q803"></table>
+    </div>
+  </div>
+</main>
+<footer>Graucelsius · Projeto 26028 · Valores de estudo prévio, sujeitos a confirmação com a E-Redes.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const Q803=[[1,1,1.00],[2,4,1.00],[5,9,0.75],[10,14,0.56],[15,19,0.48],[20,24,0.43],[25,29,0.40],[30,34,0.38],[35,39,0.37],[40,49,0.36],[50,Infinity,0.34]];
+const TIPOS=["T0","T1","T2","T3"];
+const COR={R1:"#2563eb",R2:"#e07a1f",R3:"#14a37f"};
+const LS="26028-ensaio";
+let OFICIAL=null, ensaio=null, modo="oficial";
+
+const fs803=n=>{for(const [a,b,f] of Q803) if(n>=a&&n<=b) return f; return 1};
+const fmt=(v,d=2)=>v.toLocaleString("pt-PT",{minimumFractionDigits:d,maximumFractionDigits:d});
+const clone=o=>JSON.parse(JSON.stringify(o));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dados=()=>modo==="oficial"?OFICIAL:ensaio;
+
+function calc(d){
+  const pot=d.potencias, lim=d.transformador*(1-d.reserva/100);
+  const torres=d.torres.map(t=>{
+    let n=0,P=0; const pisos=t.pisos.map(p=>{
+      if(p.inexistente) return {...p,n:0,P:0};
+      let pn=0,pp=0; TIPOS.forEach(k=>{pn+=+p[k]||0; pp+=(+p[k]||0)*pot[k]});
+      n+=pn;P+=pp; return {...p,n:pn,P:pp};
+    });
+    const f=n?fs803(n):0; return {id:t.id,nome:t.nome,pisos,n,P,fs:f,S:P*f};
+  });
+  const lug=d.embasamento.reduce((s,e)=>s+(+e.lugares||0),0);
+  const mc=d.embasamento.reduce((s,e)=>s+(+e.mobCond||0),0);
+  const nVE=d.ve.contarMobCond?lug:lug-mc;
+  const N=nVE>0?Math.ceil(0.8+0.2*nVE-1e-9):0;
+  const VE=N*d.ve.kvaPorPonto, SC=+d.sc.base+VE;
+  const nTot=torres.reduce((s,t)=>s+t.n,0), PTot=torres.reduce((s,t)=>s+t.P,0);
+  const fsTot=nTot?fs803(nTot):0;
+  // cenários
+  const c1=[{id:"R1",nome:"Edifício (torres + serviços comuns)",hab:[{t:"Habitação",P:PTot,n:nTot,fs:fsTot}],sc:true,S:PTot*fsTot+SC,torres:torres.map(t=>t.id)}];
+  let scT=d.scNaTorre; if(scT==="auto"){const a=torres[0],b=torres[1]; scT=(b&&b.S<a.S)?b.id:a.id}
+  const c2=torres.map((t,i)=>({id:"R"+(i+1),nome:t.nome+(t.id===scT?" + serviços comuns":""),hab:[{t:t.nome,P:t.P,n:t.n,fs:t.fs}],sc:t.id===scT,S:t.S+(t.id===scT?SC:0),torres:[t.id]}));
+  const c3=torres.map((t,i)=>({id:"R"+(i+1),nome:t.nome,hab:[{t:t.nome,P:t.P,n:t.n,fs:t.fs}],sc:false,S:t.S,torres:[t.id]}))
+    .concat([{id:"R"+(torres.length+1),nome:"Serviços comuns + estacionamento",hab:[],sc:true,S:SC,torres:[]}]);
+  const cen={1:c1,2:c2,3:c3};
+  const cabe=c=>c.every(r=>r.S<=lim+1e-9);
+  let escolha=d.cenario; if(escolha==="auto") escolha=cabe(c1)?"1":cabe(c2)?"2":"3";
+  return {torres,lug,mc,nVE,N,VE,SC,nTot,PTot,fsTot,lim,cen,cabe,esc:+escolha,scT};
+}
+
+/* ---------- relatório (SVG, também usado na imagem exportada) ---------- */
+function reportSVG(d,r){
+  const W=1600,H=940, F='font-family="Segoe UI, Roboto, Arial, sans-serif"';
+  const ramais=r.cen[r.esc];
+  const ramalDe=id=>{const x=ramais.find(R=>R.torres.includes(id));return x?x.id:"R1"};
+  const scRamal=(ramais.find(R=>R.sc)||{}).id||"R1";
+  const oficial=modo==="oficial";
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${F}>`;
+  s+=`<rect width="${W}" height="${H}" fill="#ffffff"/>`;
+  s+=`<rect width="${W}" height="96" fill="#0f3d7a"/>`;
+  s+=`<text x="40" y="46" fill="#fff" font-size="30" font-weight="600">${esc(d.ref)} · Potência dos ramais E-Redes</text>`;
+  s+=`<text x="40" y="76" fill="#c9d7ee" font-size="17">Edifício de habitação · ${esc(d.fase||"Estudo prévio")} · RTIEBT e Guia Técnico VE (Ed. 3)</text>`;
+  const tag=oficial?`${d.estado} · ${d.versao} · ${d.data.split("-").reverse().join("/")}`:"ENSAIO · não oficial";
+  s+=`<rect x="${W-40-360}" y="28" width="360" height="40" rx="20" fill="${oficial?"#ffffff":"#ffe3b8"}"/>`;
+  s+=`<text x="${W-40-180}" y="54" text-anchor="middle" font-size="17" font-weight="600" fill="${oficial?"#0f3d7a":"#8a4b00"}">${esc(tag)}</text>`;
+
+  // ---- alçado esquemático ----
+  const X0=40,X1=860,Y0=130,Y1=H-70;
+  const maxP=Math.max(1,...d.torres.flatMap(t=>t.pisos.map(p=>p.piso)));
+  const nEmb=d.embasamento.length, nRows=maxP+nEmb;
+  const fh=Math.min(46,(Y1-Y0-24)/nRows), gap=4;
+  const lblW=46, tw=(X1-X0-lblW-40)/2, tx=[X0+lblW,X0+lblW+tw+40];
+  const yOf=k=>Y1-(k+1)*fh; // k = índice de linha a partir de baixo
+  s+=`<text x="${X0}" y="${Y0-6}" font-size="18" font-weight="600" fill="#14213d">Alçado esquemático e afetação aos ramais</text>`;
+  // embasamento (ordenado de baixo para cima)
+  const emb=[...d.embasamento].sort((a,b)=>a.piso-b.piso);
+  emb.forEach((e,i)=>{
+    const y=yOf(i);
+    s+=`<text x="${X0}" y="${y+fh/2+6}" font-size="15" fill="#5b6780">P${e.piso}</text>`;
+    s+=`<rect x="${tx[0]}" y="${y+gap/2}" width="${X1-tx[0]}" height="${fh-gap}" rx="6" fill="${COR[scRamal]}" fill-opacity=".14" stroke="${COR[scRamal]}" stroke-opacity=".5"/>`;
+    const txt=`${e.lugares} lugares${+e.mobCond?` (${e.mobCond} MC)`:""}${e.nota?" · "+e.nota:""}`;
+    s+=`<text x="${tx[0]+14}" y="${y+fh/2+6}" font-size="15" fill="#14213d">${esc(txt)}</text>`;
+  });
+  // torres
+  r.torres.forEach((t,ti)=>{
+    const R=ramalDe(t.id), x=tx[ti]; if(x===undefined) return;
+    t.pisos.forEach(p=>{
+      const y=yOf(nEmb+p.piso-1);
+      if(p.inexistente){
+        s+=`<rect x="${x}" y="${y+gap/2}" width="${tw}" height="${fh-gap}" rx="6" fill="none" stroke="#a9b6cc" stroke-dasharray="6 5"/>`;
+        s+=`<text x="${x+tw/2}" y="${y+fh/2+5}" text-anchor="middle" font-size="13.5" fill="#8793a8">sem piso ${p.piso}</text>`;
+        return;
+      }
+      const lab=TIPOS.filter(k=>+p[k]).map(k=>`${p[k]} ${k}`).join(" · ")||"—";
+      s+=`<rect x="${x}" y="${y+gap/2}" width="${tw}" height="${fh-gap}" rx="6" fill="${COR[R]}" fill-opacity=".16" stroke="${COR[R]}" stroke-opacity=".55"/>`;
+      s+=`<text x="${x+12}" y="${y+fh/2+5}" font-size="14.5" fill="#14213d">${lab}</text>`;
+      s+=`<text x="${x+tw-12}" y="${y+fh/2+5}" text-anchor="end" font-size="13.5" fill="#5b6780">${fmt(p.P,2)} kVA</text>`;
+    });
+    // nome e ramal no topo
+    const topo=Math.max(...t.pisos.map(p=>p.piso));
+    const yT=yOf(nEmb+topo-1)-10;
+    s+=`<text x="${x}" y="${yT}" font-size="16" font-weight="600" fill="${COR[R]}">${esc(t.nome)}</text>`;
+    s+=`<circle cx="${x+tw-16}" cy="${yT-6}" r="15" fill="${COR[R]}"/><text x="${x+tw-16}" y="${yT-1}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${R}</text>`;
+  });
+  // números dos pisos das torres
+  for(let pz=1;pz<=maxP;pz++){const y=yOf(nEmb+pz-1);s+=`<text x="${X0}" y="${y+fh/2+6}" font-size="15" fill="#5b6780">P${pz}</text>`}
+  s+=`<circle cx="${X1-22}" cy="${yOf(nEmb-1)+fh/2}" r="14" fill="${COR[scRamal]}"/><text x="${X1-22}" y="${yOf(nEmb-1)+fh/2+5}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${scRamal}</text>`;
+
+  // ---- painel direito ----
+  const RX=920, RW=W-40-RX;
+  const tot=ramais.reduce((a,R)=>a+R.S,0), okAll=r.cabe(ramais);
+  s+=`<text x="${RX}" y="${Y0+14}" font-size="18" font-weight="600" fill="#14213d">${ramais.length===1?"Potência do ramal":"Potência dos "+ramais.length+" ramais"}</text>`;
+  s+=`<text x="${RX}" y="${Y0+92}" font-size="64" font-weight="700" fill="#0f3d7a">${fmt(tot,2)}<tspan font-size="30" font-weight="500" fill="#5b6780"> kVA</tspan></text>`;
+  s+=`<rect x="${RX}" y="${Y0+112}" width="${RW}" height="38" rx="8" fill="${okAll?"#e3f6ef":"#fde8e8"}"/>`;
+  s+=`<text x="${RX+16}" y="${Y0+137}" font-size="16.5" font-weight="600" fill="${okAll?"#0d7a5e":"#b42f2f"}">${okAll?"✓ Cumpre":"✕ Ultrapassa"} o limite de ${fmt(r.lim,0)} kVA por ramal (${d.transformador} kVA − ${d.reserva} %)</text>`;
+  // barras
+  let y=Y0+184; const bw=RW, scale=bw/Math.max(d.transformador*1.04,...ramais.map(R=>R.S*1.04));
+  ramais.forEach(R=>{
+    const pct=R.S/r.lim*100, cor=COR[R.id];
+    s+=`<circle cx="${RX+13}" cy="${y-6}" r="13" fill="${cor}"/><text x="${RX+13}" y="${y-1.5}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${R.id}</text>`;
+    s+=`<text x="${RX+34}" y="${y}" font-size="16" fill="#14213d">${esc(R.nome)}</text>`;
+    s+=`<text x="${RX+bw}" y="${y}" text-anchor="end" font-size="16" font-weight="700" fill="${R.S>r.lim?"#b42f2f":"#14213d"}">${fmt(R.S,2)} kVA · ${fmt(pct,0)} %</text>`;
+    const by=y+12;
+    s+=`<rect x="${RX}" y="${by}" width="${bw}" height="20" rx="5" fill="#eef1f6"/>`;
+    s+=`<rect x="${RX}" y="${by}" width="${Math.max(2,R.S*scale)}" height="20" rx="5" fill="${R.S>r.lim?"#d64545":cor}"/>`;
+    const xl=RX+r.lim*scale, xt=RX+d.transformador*scale;
+    s+=`<line x1="${xl}" y1="${by-4}" x2="${xl}" y2="${by+24}" stroke="#14213d" stroke-width="2"/>`;
+    s+=`<line x1="${xt}" y1="${by-4}" x2="${xt}" y2="${by+24}" stroke="#8793a8" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+    y+=82;
+  });
+  s+=`<text x="${RX}" y="${y-36}" font-size="12.5" fill="#5b6780">▏ limite ${fmt(r.lim,0)} kVA    ┆ transformador ${d.transformador} kVA</text>`;
+  // decomposição
+  y+=8;
+  s+=`<text x="${RX}" y="${y}" font-size="17" font-weight="600" fill="#14213d">Como se obtém</text>`; y+=12;
+  const linhas=[];
+  ramais.forEach(R=>{
+    R.hab.forEach(h=>linhas.push([R.id,`${h.t} · ${h.n} frações · ${fmt(h.P,2)} kVA × fs ${fmt(h.fs,2)}`,h.P*h.fs]));
+    if(R.sc){linhas.push([R.id,"Serviços comuns (sem VE)",+d.sc.base]);
+      linhas.push([R.id,`Carregamento VE · ${r.N} pontos × ${fmt(d.ve.kvaPorPonto,2)} kVA`,r.VE]);}
+  });
+  linhas.forEach(([id,t,v])=>{
+    y+=30;
+    s+=`<rect x="${RX}" y="${y-15}" width="5" height="20" fill="${COR[id]}"/>`;
+    s+=`<text x="${RX+14}" y="${y}" font-size="14.5" fill="#14213d">${esc(t.length>66?t.slice(0,64)+"…":t)}</text>`;
+    s+=`<text x="${RX+bw}" y="${y}" text-anchor="end" font-size="14.5" font-weight="600" fill="#14213d">${fmt(v,2)}</text>`;
+  });
+  y+=34;
+  const kp=[[r.nTot,"frações"],[r.lug,"lugares"],[r.N,"pontos VE"],[ramais.length,ramais.length>1?"ramais":"ramal"]];
+  const kw=(bw-30)/4, ky=Math.max(y,H-200);
+  kp.forEach(([v,l],i)=>{const kx=RX+i*(kw+10);
+    s+=`<rect x="${kx}" y="${ky}" width="${kw}" height="96" rx="10" fill="#f4f6fa"/>`;
+    s+=`<text x="${kx+kw/2}" y="${ky+46}" text-anchor="middle" font-size="30" font-weight="700" fill="#0f3d7a">${v}</text>`;
+    s+=`<text x="${kx+kw/2}" y="${ky+74}" text-anchor="middle" font-size="12.5" fill="#5b6780">${l}</text>`;});
+  // rodapé
+  s+=`<line x1="40" y1="${H-48}" x2="${W-40}" y2="${H-48}" stroke="#dde3ee"/>`;
+  s+=`<text x="40" y="${H-22}" font-size="13" fill="#5b6780">T0/T1 = ${fmt(d.potencias.T1)} kVA · T2/T3 = ${fmt(d.potencias.T2)} kVA · Simultaneidade: RTIEBT 803.2.4.3.2 a) e quadro 803A; serviços comuns fs = 1 (803.2.4.3.2 b)) · VE: Guia Técnico VE Ed. 3, secção 3 (3 680 VA, N = 0,8 + 0,2n, fs = 1) · Graucelsius</text>`;
+  return s+"</svg>";
+}
+
+/* ---------- interface ---------- */
+function render(){
+  const d=dados(), r=calc(d), ed=modo==="ensaio";
+  document.getElementById("mOficial").classList.toggle("on",!ed);
+  document.getElementById("mEnsaio").classList.toggle("on",ed);
+  const b=document.getElementById("banner");
+  b.className="banner "+(ed?"ensaio":"oficial");
+  b.innerHTML=ed?"<b>Modo ensaio.</b> Pode alterar tudo à vontade: as alterações ficam só neste browser e não mexem na versão em aprovação. Use «Copiar link deste ensaio» para o partilhar."
+    :`<b>Versão ${esc(d.estado.toLowerCase())} (${esc(d.versao)}, ${d.data.split("-").reverse().join("/")}).</b> Esta versão só é alterada pela Graucelsius. Para experimentar outros cenários, passe ao modo «Ensaio».`;
+  document.getElementById("report").innerHTML=reportSVG(d,r);
+  const cs=document.getElementById("cenario"), st=document.getElementById("scNaTorre");
+  cs.value=d.cenario; st.value=d.scNaTorre; cs.disabled=!ed; st.disabled=!ed;
+  document.getElementById("lScTorre").style.display=r.esc===2?"":"none";
+  document.getElementById("ensaioTools").querySelectorAll("button,input").forEach(x=>{if(x.id!=="bJson")x.disabled=!ed});
+  // comparação
+  const nomes={1:"1 ramal (edifício)",2:"2 ramais (por torre, serviços comuns na "+(r.scT==="T1"?"Torre 1":"Torre 2")+")",3:"3 ramais (torres + serviços comuns)"};
+  let h="<tr><th>Cenário</th><th>Ramais (kVA)</th><th>Maior ramal</th><th>Total</th><th>Cumpre "+fmt(r.lim,0)+" kVA?</th></tr>";
+  [1,2,3].forEach(k=>{const c=r.cen[k],ok=r.cabe(c),mx=Math.max(...c.map(R=>R.S));
+    h+=`<tr class="${k===r.esc?"sel":""}"><td>${nomes[k]}</td><td>${c.map(R=>R.id+": "+fmt(R.S)).join(" · ")}</td><td>${fmt(mx)}</td><td>${fmt(c.reduce((a,R)=>a+R.S,0))}</td><td class="${ok?"ok":"bad"}">${ok?"Sim":"Não"}</td></tr>`});
+  document.getElementById("cmp").innerHTML=h;
+  // parâmetros
+  const dis=ed?"":"disabled";
+  const P=(lab,path,val,step)=>`<label>${lab}<input type="number" step="${step||"any"}" data-p="${path}" value="${val}" ${dis}></label>`;
+  document.getElementById("params").innerHTML=
+    P("T0 (kVA)","potencias.T0",d.potencias.T0)+P("T1 (kVA)","potencias.T1",d.potencias.T1)+
+    P("T2 (kVA)","potencias.T2",d.potencias.T2)+P("T3 (kVA)","potencias.T3",d.potencias.T3)+
+    P("Serviços comuns, sem VE (kVA)","sc.base",d.sc.base)+P("Potência por ponto VE (kVA)","ve.kvaPorPonto",d.ve.kvaPorPonto)+
+    P("Transformador (kVA)","transformador",d.transformador)+P("Reserva E-Redes (%)","reserva",d.reserva)+
+    `<label>Contar lugares MC para VE<input type="checkbox" data-p="ve.contarMobCond" ${d.ve.contarMobCond?"checked":""} ${dis} style="width:auto"></label>`;
+  // torres
+  document.getElementById("torres").innerHTML=r.torres.map((t,ti)=>{
+    let rows=t.pisos.map((p,pi)=>`<tr><td>P${p.piso}</td>${TIPOS.map(k=>`<td><input type="number" min="0" step="1" data-t="${ti}" data-i="${pi}" data-k="${k}" value="${p[k]||0}" ${dis||(p.inexistente?"disabled":"")}></td>`).join("")}
+      <td><input type="checkbox" data-t="${ti}" data-i="${pi}" data-k="inexistente" ${p.inexistente?"checked":""} ${dis} style="width:auto" title="Piso inexistente"></td>
+      <td>${p.n}</td><td>${fmt(p.P)}</td>${ed?`<td><button class="row-x" data-del="${ti}:${pi}" title="Remover piso">×</button></td>`:"<td></td>"}</tr>`).join("");
+    return `<div class="card"><h2 style="color:${COR[r.cen[r.esc].find(R=>R.torres.includes(t.id))?.id||"R1"]}">${esc(t.nome)}</h2>
+      <table><tr><th>Piso</th>${TIPOS.map(k=>`<th>${k}</th>`).join("")}<th>Sem piso</th><th>Frações</th><th>kVA</th><th></th></tr>${rows}
+      <tr><th>Total</th><th colspan="5"></th><th>${t.n}</th><th>${fmt(t.P)}</th><th></th></tr></table>
+      <p class="ref">fs (quadro 803A, ${t.n} instalações) = <b>${fmt(t.fs)}</b> → potência simultânea da torre = <b>${fmt(t.S)} kVA</b></p>
+      ${ed?`<button class="btn" data-add="${ti}">+ Acrescentar piso</button>`:""}</div>`}).join("");
+  // embasamento
+  document.getElementById("emb").innerHTML="<tr><th>Piso</th><th>Lugares</th><th>Dos quais MC</th><th style='text-align:left'>Notas</th></tr>"+
+    d.embasamento.map((e,i)=>`<tr><td>P${e.piso}</td><td><input type="number" min="0" data-e="${i}" data-k="lugares" value="${e.lugares}" ${dis}></td><td><input type="number" min="0" data-e="${i}" data-k="mobCond" value="${e.mobCond||0}" ${dis}></td><td><input type="text" data-e="${i}" data-k="nota" value="${esc(e.nota||"")}" ${dis}></td></tr>`).join("")+
+    `<tr><th>Total</th><th>${r.lug}</th><th>${r.mc}</th><th style="text-align:left">n = ${r.nVE} → N = ${r.N} pontos × ${fmt(d.ve.kvaPorPonto)} kVA = ${fmt(r.VE)} kVA</th></tr>`;
+  // indicadores avançados
+  {
+    const pot=d.potencias; let html="", totAB=0,totP=0,falta=0;
+    const porTorre=r.torres.map(t=>{let ab=0,P=0,lin="";
+      t.pisos.forEach(p=>{ if(p.inexistente) return;
+        if(!p.fracoes){ if(p.n) falta+=p.n; return; }
+        p.fracoes.forEach(f=>{const k=pot[f.tipo]; ab+=f.ab; P+=k;
+          lin+=`<tr><td>P${p.piso}</td><td>${esc(f.id)}</td><td>${f.tipo}</td><td>${fmt(f.ab)}</td><td>${fmt(k)}</td><td>${fmt(k*1000/f.ab,0)}</td></tr>`;});
+      });
+      totAB+=ab; totP+=P; return {t,ab,P,lin};});
+    const simT=r.PTot*r.fsTot;
+    html+=`<div class="tiles">
+      <div class="tile"><b>${fmt(totAB,0)} m²</b><span>área bruta das frações</span></div>
+      <div class="tile"><b>${totAB?fmt(totP*1000/totAB,0):"—"} VA/m²</b><span>potência instalada média</span></div>
+      <div class="tile"><b>${totAB?fmt(simT*1000/totAB,0):"—"} VA/m²</b><span>após simultaneidade (1 quadro)</span></div>
+      <div class="tile"><b>${totAB?fmt(totAB/Math.max(1,r.nTot),1):"—"} m²</b><span>área média por fração</span></div></div>`;
+    if(falta) html+=`<p class="ref">${falta} frações sem áreas associadas (pisos alterados neste ensaio); não entram nestes indicadores.</p>`;
+    html+=`<div class="grid">`+porTorre.map(o=>`<div><h2 style="font-size:15px">${esc(o.t.nome)} · ${fmt(o.ab,0)} m² · ${o.ab?fmt(o.P*1000/o.ab,0):"—"} VA/m²</h2>
+      <div style="max-height:360px;overflow:auto"><table><tr><th>Piso</th><th>Fração</th><th>Tip.</th><th>AB (m²)</th><th>kVA</th><th>VA/m²</th></tr>${o.lin}</table></div></div>`).join("")+`</div>`;
+    html+=`<p class="ref">${esc(d.fonte||"")}. AB = área bruta indicada pela arquitetura. Indicadores apenas estatísticos; não entram no cálculo dos ramais.</p>`;
+    document.getElementById("avConteudo").innerHTML=html;
+  }
+  // quadro 803A
+  const hits=new Set([r.nTot,...r.torres.map(t=>t.n)].map(n=>Q803.findIndex(([a,b])=>n>=a&&n<=b)));
+  document.getElementById("q803").innerHTML="<tr><th>N.º de instalações a jusante</th><th>Coeficiente</th></tr>"+
+    Q803.slice(1).map(([a,b,f],i)=>`<tr><td class="${hits.has(i+1)?"hit":""}">${b===Infinity?"≥ "+a:a+" a "+b}</td><td class="${hits.has(i+1)?"hit":""}">${fmt(f)}</td></tr>`).join("");
+}
+
+function guardar(){localStorage.setItem(LS,JSON.stringify(ensaio))}
+function setPath(o,path,v){const k=path.split(".");let x=o;k.slice(0,-1).forEach(p=>x=x[p]);x[k[k.length-1]]=v}
+
+document.addEventListener("change",ev=>{
+  if(modo!=="ensaio") return; const el=ev.target, d=ensaio;
+  if(el.id==="cenario") d.cenario=el.value;
+  else if(el.id==="scNaTorre") d.scNaTorre=el.value;
+  else if(el.dataset.p) setPath(d,el.dataset.p,el.type==="checkbox"?el.checked:(+el.value||0));
+  else if(el.dataset.t!==undefined){const p=d.torres[+el.dataset.t].pisos[+el.dataset.i]; p[el.dataset.k]=el.type==="checkbox"?el.checked:Math.max(0,Math.round(+el.value||0)); delete p.fracoes}
+  else if(el.dataset.e!==undefined){const e=d.embasamento[+el.dataset.e]; e[el.dataset.k]=el.type==="text"?el.value:Math.max(0,Math.round(+el.value||0))}
+  else return;
+  guardar(); render();
+});
+document.addEventListener("click",ev=>{
+  const el=ev.target; if(modo!=="ensaio") return;
+  if(el.dataset.add!==undefined){const t=ensaio.torres[+el.dataset.add]; const nx=Math.max(0,...t.pisos.map(p=>p.piso))+1; t.pisos.push({piso:nx,T0:0,T1:0,T2:0,T3:0}); guardar(); render();}
+  if(el.dataset.del){const [ti,pi]=el.dataset.del.split(":").map(Number); ensaio.torres[ti].pisos.splice(pi,1); guardar(); render();}
+});
+document.getElementById("mOficial").onclick=()=>{modo="oficial";render()};
+document.getElementById("mEnsaio").onclick=()=>{modo="ensaio";render()};
+document.getElementById("bReset").onclick=()=>{ensaio=clone(OFICIAL);ensaio.estado="Ensaio";guardar();render();toast("Ensaio reposto a partir da versão em aprovação")};
+document.getElementById("bLink").onclick=()=>{
+  const u=location.href.split("#")[0]+"#e="+btoa(unescape(encodeURIComponent(JSON.stringify(ensaio))));
+  navigator.clipboard.writeText(u).then(()=>toast("Link copiado"),()=>prompt("Copie o link:",u));
+};
+document.getElementById("bJson").onclick=()=>{
+  const blob=new Blob([JSON.stringify(dados(),null,1)],{type:"application/json"});
+  baixar(URL.createObjectURL(blob),`26028-${modo==="oficial"?"em-aprovacao-"+OFICIAL.versao:"ensaio"}.json`);
+};
+document.getElementById("fJson").onchange=ev=>{
+  const f=ev.target.files[0]; if(!f) return; f.text().then(t=>{try{ensaio=JSON.parse(t);guardar();render();toast("Dados carregados")}catch(e){toast("Ficheiro inválido")}});
+};
+document.getElementById("bPng").onclick=()=>{
+  const svg=reportSVG(dados(),calc(dados())), img=new Image();
+  img.onload=()=>{const c=document.createElement("canvas");c.width=3200;c.height=1880;const g=c.getContext("2d");g.drawImage(img,0,0,3200,1880);
+    baixar(c.toDataURL("image/png"),`26028-potencia-ramais-${modo==="oficial"?OFICIAL.versao:"ensaio"}.png`)};
+  img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+};
+function baixar(href,nome){const a=document.createElement("a");a.href=href;a.download=nome;document.body.appendChild(a);a.click();a.remove()}
+function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),2200)}
+
+fetch("oficial.json",{cache:"no-store"}).then(x=>x.json()).then(o=>{
+  OFICIAL=o;
+  const m=location.hash.match(/^#e=(.+)$/);
+  if(m){try{ensaio=JSON.parse(decodeURIComponent(escape(atob(m[1]))));guardar();modo="ensaio"}catch(e){}}
+  if(!ensaio){try{ensaio=JSON.parse(localStorage.getItem(LS))}catch(e){}}
+  if(!ensaio){ensaio=clone(OFICIAL);ensaio.estado="Ensaio"}
+  render();
+});
+</script>
+</body>
+</html>
