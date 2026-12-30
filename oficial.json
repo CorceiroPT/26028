@@ -1,8 +1,8 @@
 {
  "ref": "26028",
  "estado": "Em aprovação",
- "versao": "v3",
- "data": "2026-12-17",
+ "versao": "v4",
+ "data": "2026-12-30",
  "fase": "Estudo prévio",
  "potencias": {
   "T0": 6.9,
@@ -13,7 +13,7 @@
  "transformador": 630,
  "reserva": 20,
  "sc": {
-  "base": 100,
+  "base": 118.04,
   "nota": "4 elevadores, ginásio, piscina e sala de condomínio"
  },
  "ve": {
@@ -764,5 +764,5 @@
    "nota": "Ginásio, piscina, sala de condomínio e 29 arrecadações"
   }
  ],
- "fonte": "Plantas da arquitetura de 17/12/2026 (tabela de áreas por fração)"
+ "fonte": "Plantas da arquitetura de 17/12/2026 (tabela de áreas por fração); serviços comuns de acordo com as fichas eletrotécnicas de 30/12/2026"
 }
